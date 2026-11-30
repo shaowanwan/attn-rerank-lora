@@ -1,11 +1,14 @@
 # attn-rerank-lora
 
 Rerank retrieved passages with an LLM's **attention** instead of its generated text: one forward pass, no tokens
-generated, with the passages encoded once and shared through a KV cache. The passages are scored with a set of
-selected attention heads, and the attention is then fine-tuned with only **0.8M LoRA parameters** (0.01% of a 7B
-model), which lifts MuSiQue recall@5 from .698 to **.728**. Even without training, attention reranking improves a BGE
-retriever from .541 to **.615**, and it is more accurate and about **5x faster** than query rewriting with the same
-model.
+generated.
+
+- **Without training**, attention reranking lifts a BGE-large retriever on MuSiQue from recall@5 .541 to **.615**, and
+  is more accurate and about **5x faster** than query rewriting with the same model. A **KV cache** lets the
+  calibration read reuse the already-encoded passages instead of reading them again, which cuts reranking time by
+  about **40%**.
+- **With a strong retriever** (NV-Embed-v2), the untrained reranker barely helps (.694 → .696). Fine-tuning the
+  attention with only **0.8M LoRA parameters** (0.01% of a 7B model) still lifts recall@5 from .698 to **.728**.
 
 ```mermaid
 flowchart LR
@@ -50,7 +53,7 @@ Recall@5 = share of a question's gold passages that end up in the top 5. Model: 
 
 - **KV cache: passages are encoded once.** The real read and the `N/A` read share the same ~3000-token prefix and
   differ only in a ~30-token suffix. The prefix goes into a KV cache once; only the suffix is run twice, and the cache
-  is cropped back after each run. This roughly halves the cost of reranking, and long pools can be encoded in chunks.
+  is cropped back after each run. This cuts reranking time by about 40%, and long pools can be encoded in chunks.
 - **Trainable attention without full attention matrices.** Training needs gradients through attention weights, but
   `output_attentions` would store about 14 GB per read at ~3000 tokens. Instead, a custom attention hook captures the
   queries of the suffix tokens and the keys, and recomputes only those rows. The model still runs with SDPA, and
