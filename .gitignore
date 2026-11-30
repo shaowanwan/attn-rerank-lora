@@ -1,0 +1,6 @@
+__pycache__/
+*.pt
+*.npy
+*.npz
+pools*.json
+outputs/

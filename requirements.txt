@@ -1,0 +1,5 @@
+torch>=2.3
+transformers>=4.56
+numpy
+sentence-transformers   # make_pools.py only
+matplotlib              # plot_layer_profile.py only
